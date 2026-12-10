@@ -157,6 +157,9 @@ th { font-weight: 760; }
 .footer-row { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .footer-row a { color: var(--link); }
 .notice { border-left: 4px solid var(--focus); padding: 12px 16px; background: var(--surface-accent); }
+.package-auth summary { display: list-item; min-height: 44px; padding-block: 10px; cursor: pointer; color: var(--link); }
+.package-auth summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.package-auth p { margin-block: 10px; }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
 
 @media (max-width: 760px) {

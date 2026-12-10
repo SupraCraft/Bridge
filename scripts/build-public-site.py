@@ -271,6 +271,20 @@ def main():
     maven_info = stable.get("maven", {})
     if maven_info.get("available", True):
         repo = maven_info["repository"]
+        maven_auth = f'''<div class="notice">
+  <strong>GitHub Packages requires authentication.</strong>
+  <details class="package-auth">
+    <summary>Maven settings and 401/403 errors</summary>
+    <p>Add this entry inside <code>&lt;servers&gt;</code> in Maven <code>settings.xml</code>.</p>
+    <pre><code>&lt;server&gt;
+  &lt;id&gt;bridge-github&lt;/id&gt;
+  &lt;username&gt;${{env.GITHUB_ACTOR}}&lt;/username&gt;
+  &lt;password&gt;${{env.GITHUB_TOKEN}}&lt;/password&gt;
+&lt;/server&gt;</code></pre>
+    <p>Locally, set <code>GITHUB_ACTOR</code> to the account that owns the token and provide a token with package read access as <code>GITHUB_TOKEN</code>. In GitHub Actions, the workflow token needs read access to the package.</p>
+    <p>If Maven reports HTTP 401 or 403, check that the server ID matches <code>bridge-github</code> in both repository entries, the token is available to Maven, and the account or workflow can read the package. Keep the token out of the POM and source control.</p>
+  </details>
+</div>'''
         maven = f'''<properties>\n  <bridge.version>{version}</bridge.version>\n</properties>\n<repositories>\n  <repository><id>bridge-github</id><url>{repo}</url></repository>\n</repositories>\n<pluginRepositories>\n  <pluginRepository><id>bridge-github</id><url>{repo}</url></pluginRepository>\n</pluginRepositories>\n<dependencies>\n  <dependency>\n    <groupId>{contract["artifact"]["group"]}</groupId>\n    <artifactId>bridge</artifactId>\n    <version>${{bridge.version}}</version>\n    <scope>provided</scope>\n  </dependency>\n</dependencies>\n<build><plugins><plugin>\n  <groupId>{contract["artifact"]["group"]}</groupId>\n  <artifactId>bridge-plugin</artifactId>\n  <version>${{bridge.version}}</version>\n  <executions><execution><goals><goal>bridge</goal></goals></execution></executions>\n</plugin></plugins></build>'''
         maven_section = f'''<section class="section" aria-labelledby="maven-heading">
   <h2 id="maven-heading">Maven</h2>
@@ -281,6 +295,7 @@ def main():
   <pre><code id="maven-xml">{html.escape(maven)}</code></pre>
 </section>'''
     else:
+        maven_auth = ""
         reason = html.escape(maven_info.get("reason", "Historical Maven coordinates are unavailable from this public repository."))
         maven_section = f'<section class="section"><h2>Historical release assets</h2><p>The current stable release is available as source and release assets, but its Maven coordinates are not available from this public repository. {reason} Use the checksum-verified release downloads above.</p></section>'
     bash = f'''BRIDGE_VERSION=$(curl -fsSL {join_url(canonical_base, 'releases/stable.txt')})\necho "$BRIDGE_VERSION"'''
@@ -288,7 +303,7 @@ def main():
     use_body = f'''
 <h1>Use Bridge {html.escape(version)}</h1>
 <p>The current stable release is <strong>{html.escape(version)}</strong>. Pin that exact version across Bridge modules and the Maven plugin.</p>
-<div class="notice"><strong>GitHub Packages requires authentication.</strong> In GitHub Actions use <code>GITHUB_TOKEN</code>; locally use a token with package read permission and the matching GitHub actor.</div>
+{maven_auth}
 {maven_section}
 <section class="section"><h2>Stable version lookup</h2><p>Bash:</p><pre><code>{html.escape(bash)}</code></pre><p>PowerShell:</p><pre><code>{html.escape(ps)}</code></pre><p>Structured metadata: {resource_link(base, 'releases/stable.json', 'stable.json', 'machine-stable-json')}.</p></section>
 '''

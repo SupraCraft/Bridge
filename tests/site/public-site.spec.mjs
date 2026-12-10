@@ -281,3 +281,26 @@ test('Maven XML copy distinguishes clipboard success from denial', async ({ page
   expect(await page.locator('#maven-xml').textContent()).toBe(snippet);
   assertExpectedSite(page, 'Maven copy');
 });
+
+test('Maven authentication setup opens by keyboard without JavaScript', async ({ browser }) => {
+  test.skip(stable.maven?.available === false, 'The stable release has download-only artifacts');
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(routeUrl('/use/'));
+    const help = page.locator('.package-auth');
+    const summary = help.locator('summary');
+    const settings = help.locator('pre code');
+    await expect(settings).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press('Space');
+    await expect(settings).toBeVisible();
+    await expect(settings).toContainText('<id>bridge-github</id>');
+    await expect(settings).toContainText('${env.GITHUB_TOKEN}');
+    await expect(help.getByText('HTTP 401 or 403', { exact: false })).toBeVisible();
+    await expect(summary).toBeFocused();
+    await assertNoHorizontalOverflow(page, 'Maven authentication setup');
+  } finally {
+    await context.close();
+  }
+});
