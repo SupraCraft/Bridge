@@ -186,3 +186,21 @@
     media.addListener(onSystemChange);
   }
 })();
+
+(() => {
+  const button = document.getElementById('copy-maven');
+  if (!button || !navigator.clipboard?.writeText) return;
+
+  const snippet = document.getElementById('maven-xml');
+  const status = document.getElementById('copy-maven-status');
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    status.textContent = '';
+    try {
+      await navigator.clipboard.writeText(snippet.textContent);
+      status.textContent = 'Maven XML copied.';
+    } catch {
+      status.textContent = 'Copy unavailable. Select the Maven XML and copy it manually.';
+    }
+  });
+})();

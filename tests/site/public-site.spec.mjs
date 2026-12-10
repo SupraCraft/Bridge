@@ -158,7 +158,7 @@ test('primary Bridge user journeys stay on the friendly site', async ({ page }) 
   await expect(page).toHaveURL(/\/use\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Use Bridge ${stable.version}`);
   if (stable.maven.available) {
-    await expect(page.locator('pre code').first()).toContainText(stable.maven.group);
+    await expect(page.locator('#maven-xml')).toContainText(stable.maven.group);
   } else {
     await expect(page.getByRole('heading', { name: 'Historical release assets' })).toBeVisible();
   }
@@ -251,4 +251,56 @@ test('desktop keyboard users can skip directly to main content', async ({ page }
   await expect(page.locator('.skip-link')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
+});
+
+test('Maven XML copy distinguishes clipboard success from denial', async ({ page }) => {
+  test.skip(stable.maven?.available === false, 'The stable release has download-only artifacts');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async value => {
+          if (window.denyBridgeCopy) throw new DOMException('Denied', 'NotAllowedError');
+          window.copiedBridgeXml = value;
+        },
+      },
+    });
+  });
+  await page.goto(routeUrl('/use/'));
+  const button = page.getByRole('button', { name: 'Copy Maven XML' });
+  const snippet = await page.locator('#maven-xml').textContent();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#copy-maven-status')).toHaveText('Maven XML copied.');
+  expect(await page.evaluate(() => window.copiedBridgeXml)).toBe(snippet);
+  await expect(button).toBeFocused();
+  await page.evaluate(() => { window.denyBridgeCopy = true; });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#copy-maven-status')).toContainText('copy it manually');
+  await expect(page.locator('#maven-xml')).toBeVisible();
+  expect(await page.locator('#maven-xml').textContent()).toBe(snippet);
+  assertExpectedSite(page, 'Maven copy');
+});
+
+test('Maven authentication setup opens by keyboard without JavaScript', async ({ browser }) => {
+  test.skip(stable.maven?.available === false, 'The stable release has download-only artifacts');
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(routeUrl('/use/'));
+    const help = page.locator('.package-auth');
+    const summary = help.locator('summary');
+    const settings = help.locator('pre code');
+    await expect(settings).toBeHidden();
+    await summary.focus();
+    await page.keyboard.press('Space');
+    await expect(settings).toBeVisible();
+    await expect(settings).toContainText('<id>bridge-github</id>');
+    await expect(settings).toContainText('${env.GITHUB_TOKEN}');
+    await expect(help.getByText('HTTP 401 or 403', { exact: false })).toBeVisible();
+    await expect(summary).toBeFocused();
+    await assertNoHorizontalOverflow(page, 'Maven authentication setup');
+  } finally {
+    await context.close();
+  }
 });
