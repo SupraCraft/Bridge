@@ -271,10 +271,8 @@ def main():
     maven_info = stable.get("maven", {})
     if maven_info.get("available", True):
         repo = maven_info["repository"]
-        maven_auth = f'''<div class="notice">
-  <strong>GitHub Packages requires authentication.</strong>
-  <details class="package-auth">
-    <summary>Maven settings and 401/403 errors</summary>
+        maven_auth = f'''<details class="notice package-auth">
+  <summary><strong>GitHub Packages requires authentication.</strong> Maven settings and 401/403 errors</summary>
     <p>Add this entry inside <code>&lt;servers&gt;</code> in Maven <code>settings.xml</code>.</p>
     <pre><code>&lt;server&gt;
   &lt;id&gt;bridge-github&lt;/id&gt;
@@ -283,8 +281,7 @@ def main():
 &lt;/server&gt;</code></pre>
     <p>Locally, set <code>GITHUB_ACTOR</code> to the account that owns the token and provide a token with package read access as <code>GITHUB_TOKEN</code>. In GitHub Actions, the workflow token needs read access to the package.</p>
     <p>If Maven reports HTTP 401 or 403, check that the server ID matches <code>bridge-github</code> in both repository entries, the token is available to Maven, and the account or workflow can read the package. Keep the token out of the POM and source control.</p>
-  </details>
-</div>'''
+</details>'''
         maven = f'''<properties>\n  <bridge.version>{version}</bridge.version>\n</properties>\n<repositories>\n  <repository><id>bridge-github</id><url>{repo}</url></repository>\n</repositories>\n<pluginRepositories>\n  <pluginRepository><id>bridge-github</id><url>{repo}</url></pluginRepository>\n</pluginRepositories>\n<dependencies>\n  <dependency>\n    <groupId>{contract["artifact"]["group"]}</groupId>\n    <artifactId>bridge</artifactId>\n    <version>${{bridge.version}}</version>\n    <scope>provided</scope>\n  </dependency>\n</dependencies>\n<build><plugins><plugin>\n  <groupId>{contract["artifact"]["group"]}</groupId>\n  <artifactId>bridge-plugin</artifactId>\n  <version>${{bridge.version}}</version>\n  <executions><execution><goals><goal>bridge</goal></goals></execution></executions>\n</plugin></plugins></build>'''
         maven_section = f'''<section class="section" aria-labelledby="maven-heading">
   <h2 id="maven-heading">Maven</h2>

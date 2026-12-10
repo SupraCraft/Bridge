@@ -158,7 +158,7 @@ test('primary Bridge user journeys stay on the friendly site', async ({ page }) 
   await expect(page).toHaveURL(/\/use\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Use Bridge ${stable.version}`);
   if (stable.maven.available) {
-    await expect(page.locator('pre code').first()).toContainText(stable.maven.group);
+    await expect(page.locator('#maven-xml')).toContainText(stable.maven.group);
   } else {
     await expect(page.getByRole('heading', { name: 'Historical release assets' })).toBeVisible();
   }
