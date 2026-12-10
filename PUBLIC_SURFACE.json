@@ -96,6 +96,13 @@
       "action": "release-use",
       "to": "use",
       "required_rendered": true
+    },
+    {
+      "from": "use",
+      "action": "copy-maven-xml",
+      "to": "use",
+      "browser_required": true,
+      "required_rendered": false
     }
   ],
   "navigation": [

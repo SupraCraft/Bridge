@@ -252,3 +252,32 @@ test('desktop keyboard users can skip directly to main content', async ({ page }
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
 });
+
+test('Maven XML copy distinguishes clipboard success from denial', async ({ page }) => {
+  test.skip(stable.maven?.available === false, 'The stable release has download-only artifacts');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async value => {
+          if (window.denyBridgeCopy) throw new DOMException('Denied', 'NotAllowedError');
+          window.copiedBridgeXml = value;
+        },
+      },
+    });
+  });
+  await page.goto(routeUrl('/use/'));
+  const button = page.getByRole('button', { name: 'Copy Maven XML' });
+  const snippet = await page.locator('#maven-xml').textContent();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#copy-maven-status')).toHaveText('Maven XML copied.');
+  expect(await page.evaluate(() => window.copiedBridgeXml)).toBe(snippet);
+  await expect(button).toBeFocused();
+  await page.evaluate(() => { window.denyBridgeCopy = true; });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#copy-maven-status')).toContainText('copy it manually');
+  await expect(page.locator('#maven-xml')).toBeVisible();
+  expect(await page.locator('#maven-xml').textContent()).toBe(snippet);
+  assertExpectedSite(page, 'Maven copy');
+});

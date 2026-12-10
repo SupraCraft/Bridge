@@ -272,7 +272,14 @@ def main():
     if maven_info.get("available", True):
         repo = maven_info["repository"]
         maven = f'''<properties>\n  <bridge.version>{version}</bridge.version>\n</properties>\n<repositories>\n  <repository><id>bridge-github</id><url>{repo}</url></repository>\n</repositories>\n<pluginRepositories>\n  <pluginRepository><id>bridge-github</id><url>{repo}</url></pluginRepository>\n</pluginRepositories>\n<dependencies>\n  <dependency>\n    <groupId>{contract["artifact"]["group"]}</groupId>\n    <artifactId>bridge</artifactId>\n    <version>${{bridge.version}}</version>\n    <scope>provided</scope>\n  </dependency>\n</dependencies>\n<build><plugins><plugin>\n  <groupId>{contract["artifact"]["group"]}</groupId>\n  <artifactId>bridge-plugin</artifactId>\n  <version>${{bridge.version}}</version>\n  <executions><execution><goals><goal>bridge</goal></goals></execution></executions>\n</plugin></plugins></build>'''
-        maven_section = f'<section class="section"><h2>Maven</h2><pre><code>{html.escape(maven)}</code></pre></section>'
+        maven_section = f'''<section class="section" aria-labelledby="maven-heading">
+  <h2 id="maven-heading">Maven</h2>
+  <div class="copy-actions">
+    <button class="button" type="button" id="copy-maven" data-surface-action="copy-maven-xml" hidden>Copy Maven XML</button>
+    <span id="copy-maven-status" role="status"></span>
+  </div>
+  <pre><code id="maven-xml">{html.escape(maven)}</code></pre>
+</section>'''
     else:
         reason = html.escape(maven_info.get("reason", "Historical Maven coordinates are unavailable from this public repository."))
         maven_section = f'<section class="section"><h2>Historical release assets</h2><p>The current stable release is available as source and release assets, but its Maven coordinates are not available from this public repository. {reason} Use the checksum-verified release downloads above.</p></section>'
